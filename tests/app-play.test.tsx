@@ -69,6 +69,13 @@ test('G09 and U05 game over, undo, rematch and new game', async () => {
   await start(words(2), { ...tiny, 'Score to reach': '1', 'Round time': '20' });
   await tap('Reveal');
   await tap('Correct');
+  expect([heading(), scores()[0]]).toEqual(['Blue / Normal turn', 'Red: 1 point, 0 words left']);
+  await tap('Reveal');
+  await tap('Foul');
+  type(LIST, 'Harvest');
+  await tap('Check and continue');
+  await tap('Reveal');
+  await tap('Skip');
   expect([heading(), screen.getByText('Reached 1 point').textContent]).toEqual(['Red wins', 'Reached 1 point']);
 
   await tap('Undo last result');
@@ -87,8 +94,41 @@ test('G09 and U05 game over, undo, rematch and new game', async () => {
 
   await tap('Reveal');
   await tap('Correct');
+  for (const button of ['Reveal', 'Skip', 'Reveal', 'Skip']) await tap(button);
   await tap('New game');
   expect(screen.getByLabelText<HTMLInputElement>('Round time').value).toBe('30');
+});
+
+test('the word is shown once finished, right or wrong, but not before a steal', async () => {
+  await start(words(2), { ...tiny, 'Score to reach': '1' });
+  const played = () => document.querySelector('.played-word')?.textContent ?? null;
+  await tap('Reveal');
+  const first = shownWord();
+  await tap('Skip');
+  expect([heading(), played()]).toEqual(['Blue / Steal', null]);
+  expect(document.body.innerHTML).not.toContain(first);
+  await tap('Reveal');
+  await tap('Skip');
+  expect([heading(), played()]).toEqual(['Blue / Normal turn', `The word was ${first}`]);
+  await tap('Reveal');
+  const second = shownWord();
+  expect(played()).toBeNull();
+  await tap('Correct');
+  expect([heading(), played()]).toEqual(['Blue wins', `The word was ${second}`]);
+});
+
+test('a sudden death steal survives a reload', async () => {
+  await start(words(4), tiny);
+  for (const ruling of ['Skip', 'Skip', 'Skip', 'Skip', 'Foul']) {
+    await tap('Reveal');
+    await tap(ruling);
+  }
+  expect(heading()).toBe('Blue / Steal / Pair 1');
+  expect(screen.getByText('Foul. Same word.')).toBeTruthy();
+  expect(document.querySelector('.played-word')).toBeNull();
+  document.body.innerHTML = '';
+  open();
+  expect([heading(), clock()]).toEqual(['Blue / Steal / Pair 1', '15.0']);
 });
 
 test('G12 undoing a timeout opens a silent review at zero', async () => {

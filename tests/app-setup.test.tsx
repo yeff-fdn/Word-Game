@@ -101,6 +101,7 @@ test('the wake lock is held during a match and released at the end', async () =>
   expect(wakeLock.held).toBe(1);
   await tap('Reveal');
   await tap('Correct');
+  for (const button of ['Reveal', 'Skip', 'Reveal', 'Skip']) await tap(button);
   await wait(0);
   expect(heading()).toBe('Red wins');
   expect(wakeLock.held).toBe(0);

@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchAction } from '../game/match';
 import type { Match } from '../game/types';
+import { PlayedWord } from './PlayedWord';
 import { Scoreboard } from './Scoreboard';
 import { attemptLabel, describeOutcome, formatTime, TEAM } from './text';
 
@@ -51,6 +52,7 @@ export function PlayScreen({ match, notice, onAct, onAskUndo, onAskEnd }: Props)
         <>
           <p className="status">
             {match.outcome && <strong>{describeOutcome(match.outcome)}</strong>}
+            <PlayedWord match={match} />
             <span>Show only {team}’s clue-giver</span>
           </p>
           {action('REVEAL', 'Reveal', 'button light')}

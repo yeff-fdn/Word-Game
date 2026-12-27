@@ -27,7 +27,7 @@ export function Scoreboard({ match }: { match: Match }) {
         {side('red', 1)}
         {side('blue', 2)}
       </div>
-      <p className="target">First to {match.settings.winningScore}</p>
+      <p className="target">First to {match.settings.winningScore}, equal rounds</p>
     </>
   );
 }

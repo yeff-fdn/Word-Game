@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Match } from '../game/types';
 import { checkWords, type Entry } from '../game/words';
+import { PlayedWord } from './PlayedWord';
 import { Scoreboard } from './Scoreboard';
 import { attemptLabel, describeOutcome, plural, TEAM } from './text';
 import { WordListEditor } from './WordListEditor';
@@ -39,6 +40,7 @@ export function RefillScreen({ match, list, covered, notice, onChange, onShow, o
         <strong>
           {describeOutcome(match.outcome)} {missing === 1 ? 'One more word needed.' : 'Two more words needed.'}
         </strong>
+        <PlayedWord match={match} />
         {spares > 0 && <span>{spares === 1 ? 'One spare is available.' : `${spares} spares are available.`}</span>}
       </p>
 

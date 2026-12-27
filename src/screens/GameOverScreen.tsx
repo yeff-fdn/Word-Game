@@ -1,4 +1,5 @@
 import type { Match, Team } from '../game/types';
+import { PlayedWord } from './PlayedWord';
 import { describeResult, TEAM } from './text';
 
 interface Props {
@@ -24,6 +25,9 @@ export function GameOverScreen({ match, onRematch, onNewGame, onAskUndo }: Props
         {TEAM[winner]} wins
       </h1>
       <p className="subtitle">{describeResult(match)}</p>
+      <p>
+        <PlayedWord match={match} />
+      </p>
       <div className="totals">
         {total('red')}
         {total('blue')}

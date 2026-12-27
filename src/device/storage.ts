@@ -103,7 +103,7 @@ function isAttempt({ id, owner, active, kind, cardId, durationMs, remainingMs, p
     (cardId === null || known(cardId)) &&
     isCount(durationMs) &&
     isCount(remainingMs) &&
-    (kind === 'sudden') === (pair !== null) &&
+    (kind === 'sudden' ? pair !== null : kind === 'steal' || pair === null) &&
     (!pair?.cardIds || pair.cardIds.every(known))
   );
 }

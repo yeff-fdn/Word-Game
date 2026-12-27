@@ -512,6 +512,10 @@ dialog .button.outline {
   font-size: 1.125rem;
 }
 
+.played-word {
+  overflow-wrap: anywhere;
+}
+
 .rulings {
   display: flex;
   gap: 1.5rem;

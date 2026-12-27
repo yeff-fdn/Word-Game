@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { Game } from './helpers';
 
-/** The worked match in spec section 11: three words each, 30 seconds, first to five. */
-test('the worked match plays out exactly as written', () => {
+/** The worked match in spec section 11, with steals added to its sudden death: three words each, 30 seconds, first to five. */
+test('the worked match plays out as written, plus sudden death steals', () => {
   const game = new Game({ wordsPerTeam: 3, winningScore: 5 });
   const line = () => [game.score, game.pots, game.turn];
   expect(line()).toEqual(['0/0', '3/3', 'READY red normal']);
@@ -37,6 +37,8 @@ test('the worked match plays out exactly as written', () => {
   expect(line()).toEqual(['2/2', '0/0', 'REFILL blue sudden']);
 
   game.add('x4', 'x5').reveal().skip();
+  expect(line()).toEqual(['2/2', '0/0', 'READY red steal']);
+  game.reveal().skip();
   expect(line()).toEqual(['2/2', '0/0', 'READY red sudden']);
   game.reveal().correct();
   expect(game.score).toBe('3/2');
@@ -44,9 +46,11 @@ test('the worked match plays out exactly as written', () => {
   expect(game.match.attempt.pair!.number).toBe(2);
 });
 
-test('with a target of one, the first steal ends the match', () => {
+test('with a target of one, the first steal still leaves Blue its own turn', () => {
   const game = new Game({ wordsPerTeam: 3, winningScore: 1 }).reveal().skip().reveal().correct();
-  expect([game.match.stage, game.score, game.pots]).toEqual(['FINISHED', '0/1', '2/3']);
+  expect([game.turn, game.score, game.pots]).toEqual(['READY blue normal', '0/1', '2/3']);
+  game.reveal().foul().reveal().skip();
+  expect([game.match.stage, game.score]).toEqual(['FINISHED', '0/1']);
 });
 
 test('one spare left means only one more word is requested', () => {
@@ -78,6 +82,7 @@ test('random matches never lose, repeat or recycle a word', () => {
       const { queues, reserve, attempt, cards } = game.match;
       const waiting = [...queues.red, ...queues.blue, ...reserve];
       expect(new Set(waiting).size).toBe(waiting.length);
+      if (game.match.stage === 'READY' && attempt.kind === 'steal') expect(game.match.outcome?.playedCardId).toBeNull();
       if (attempt.cardId) expect(waiting).not.toContain(attempt.cardId);
       expect(waiting.every((id) => id in cards)).toBe(true);
     }

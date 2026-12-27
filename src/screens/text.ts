@@ -17,12 +17,12 @@ export function describeOutcome(outcome: Outcome | null): string {
   const { type, team, kind } = outcome;
   if (type === 'correct') return `${TEAM[team]} scores.`;
   const event = { timeout: 'Time’s up.', skip: 'Skipped.', foul: 'Foul.' }[type];
-  if (kind !== 'normal') return `${event} No point.`;
-  return `${event} ${type === 'foul' ? 'Bonus word.' : 'Same word.'}`;
+  if (kind === 'steal' || kind === 'bonus') return `${event} No point.`;
+  return `${event} ${type === 'foul' && kind === 'normal' ? 'Bonus word.' : 'Same word.'}`;
 }
 
 export function attemptLabel({ attempt }: Match): string {
-  return attempt.pair ? `${KIND.sudden} / Pair ${attempt.pair.number}` : KIND[attempt.kind];
+  return attempt.pair ? `${KIND[attempt.kind]} / Pair ${attempt.pair.number}` : KIND[attempt.kind];
 }
 
 export function describeResult({ result, settings, attempt }: Match): string {

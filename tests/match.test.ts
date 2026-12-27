@@ -81,25 +81,53 @@ describe('match acceptance tests (spec section 19)', () => {
     expect(emptySideWins.match.result).toEqual({ winner: 'red', reason: 'pots' });
   });
 
-  test('G09 reaching the target wins at once on a turn, steal or bonus', () => {
+  test('G09 the target only decides the match once both teams have had their turn', () => {
     const target = { winningScore: 1 };
-    const games = [
-      new Game(target).reveal().correct(),
-      new Game(target).reveal().skip().reveal().correct(),
-      new Game(target).reveal().foul().reveal().correct(),
-    ];
-    expect(games.map((game) => game.match.result)).toEqual([
-      { winner: 'red', reason: 'target' },
-      { winner: 'blue', reason: 'target' },
-      { winner: 'blue', reason: 'target' },
-    ]);
-    for (const game of games) {
+    const red = { winner: 'red', reason: 'target' };
+    const blue = { winner: 'blue', reason: 'target' };
+
+    const turn = new Game(target).reveal().correct();
+    expect([turn.turn, turn.score]).toEqual(['READY blue normal', '1/0']);
+    turn.reveal().skip();
+    expect(turn.turn).toBe('READY red steal');
+    expect(turn.reveal().skip().match.result).toEqual(red);
+
+    const steal = new Game(target).reveal().skip().reveal().correct();
+    expect([steal.turn, steal.score]).toEqual(['READY blue normal', '0/1']);
+    expect(steal.reveal().correct().match.result).toEqual(blue);
+
+    const bonus = new Game(target).reveal().foul().reveal().correct();
+    expect([bonus.turn, bonus.score]).toEqual(['READY blue normal', '0/1']);
+    expect(bonus.reveal().correct().match.result).toEqual(blue);
+
+    for (const game of [turn, steal, bonus]) {
       expect(game.reveal().match.stage).toBe('FINISHED');
       expect(game.undo().match.stage).toBe('PAUSED');
     }
   });
 
-  test('G10 sudden death ignores the target and compares after both attempts', () => {
+  test('level at the target plays on by whole rounds until one team leads', () => {
+    const game = new Game({ winningScore: 1 }).reveal().correct().reveal().correct();
+    expect([game.turn, game.score]).toEqual(['READY red normal', '1/1']);
+    game.reveal().correct();
+    expect([game.turn, game.score]).toEqual(['READY blue normal', '2/1']);
+    game.reveal().skip().reveal().skip();
+    expect(game.match.result).toEqual({ winner: 'red', reason: 'target' });
+  });
+
+  test('level at the target with empty pots goes to sudden death', () => {
+    const game = new Game({ wordsPerTeam: 1, winningScore: 1 }, 2).reveal().correct().reveal().correct();
+    expect([game.turn, game.score]).toEqual(['READY red sudden', '1/1']);
+  });
+
+  test('a team that fouled its last word away has no turn to wait for', () => {
+    const game = new Game({ wordsPerTeam: 2, winningScore: 2 });
+    game.reveal().correct().reveal().foul().reveal().skip();
+    expect([game.turn, game.pots]).toEqual(['READY red normal', '1/0']);
+    expect(game.reveal().correct().match.result).toEqual({ winner: 'red', reason: 'target' });
+  });
+
+  test('G10 sudden death ignores the target and compares after both words', () => {
     const game = new Game({ wordsPerTeam: 1, winningScore: 1 }, 4);
     game.reveal().skip().reveal().skip().reveal().skip().reveal().skip();
     expect(game.turn).toBe('READY red sudden');
@@ -108,10 +136,58 @@ describe('match acceptance tests (spec section 19)', () => {
     expect([game.turn, game.score]).toEqual(['READY blue sudden', '1/0']);
     game.reveal().correct();
     expect([game.turn, game.score, game.match.attempt.pair!.number]).toEqual(['READY blue sudden', '1/1', 2]);
-    game.reveal().foul();
+    game.reveal().skip().reveal().skip();
     expect([game.turn, game.score]).toEqual(['READY red sudden', '1/1']);
     game.reveal().correct();
     expect(game.match.result).toEqual({ winner: 'red', reason: 'sudden' });
+  });
+
+  test('a missed sudden death word can be stolen, by either team', () => {
+    const game = new Game({ wordsPerTeam: 1, winningScore: 2 }, 4);
+    game.reveal().skip().reveal().skip().reveal().skip().reveal().skip();
+    const first = game.reveal().cardId;
+    game.expire();
+    expect([game.turn, game.cardId, game.match.attempt.remainingMs]).toEqual(['READY blue steal', first, 15_000]);
+    game.reveal().correct();
+    expect([game.turn, game.score, game.match.attempt.pair!.slot]).toEqual(['READY blue sudden', '0/1', 1]);
+    game.reveal().skip();
+    expect(game.turn).toBe('READY red steal');
+    game.reveal().correct();
+    expect([game.turn, game.score, game.match.attempt.pair!.number]).toEqual(['READY blue sudden', '1/1', 2]);
+
+    game.reveal().skip().reveal().correct();
+    expect([game.turn, game.score]).toEqual(['READY red sudden', '2/1']);
+    game.reveal().skip().reveal().skip();
+    expect(game.match.result).toEqual({ winner: 'red', reason: 'sudden' });
+    expect(game.undo().turn).toBe('PAUSED blue steal');
+  });
+
+  test('a sudden death foul offers the same word as a steal, and a foul in that steal ends it', () => {
+    const game = new Game({ wordsPerTeam: 1, winningScore: 2 }, 2);
+    game.reveal().skip().reveal().skip().reveal().skip().reveal().skip();
+    const word = game.reveal().cardId;
+    game.foul();
+    expect([game.turn, game.cardId, game.match.attempt.remainingMs]).toEqual(['READY blue steal', word, 15_000]);
+    expect(game.match.outcome!.playedCardId).toBeNull();
+    game.reveal().foul();
+    expect([game.turn, game.score, game.match.outcome!.playedCardId]).toEqual(['READY blue sudden', '0/0', word]);
+    game.reveal().foul().reveal().correct();
+    expect([game.score, game.match.result]).toEqual(['1/0', { winner: 'red', reason: 'sudden' }]);
+  });
+
+  test('the word is given out once finished, but never while it can be stolen', () => {
+    const played = (game: Game) => game.match.outcome!.playedCardId;
+    expect(played(new Game().reveal().correct())).toBe('r1');
+    expect(played(new Game().reveal().foul())).toBe('r1');
+    expect(played(new Game().reveal().foul().reveal().skip())).toBe('r2');
+    for (const missed of [new Game().reveal().skip(), new Game().reveal().expire()]) {
+      expect(played(missed)).toBeNull();
+      expect(played(missed.reveal().skip())).toBe('r1');
+    }
+    const tie = new Game({ wordsPerTeam: 1, winningScore: 2 }, 2);
+    tie.reveal().skip().reveal().skip().reveal().skip().reveal().skip().reveal().skip();
+    expect(played(tie)).toBeNull();
+    expect(played(tie.reveal().skip())).toBe('s1');
   });
 
   test('G11 undoing a foul returns the second word and the original word', () => {

@@ -35,6 +35,7 @@ export interface Attempt {
   cardId: string | null;
   durationMs: number;
   remainingMs: number;
+  /** Set throughout sudden death, including its steals. */
   pair: Pair | null;
 }
 
@@ -45,6 +46,8 @@ export interface Outcome {
   kind: AttemptKind;
   /** True only when the clock ran out live, so a reload or review stays silent. */
   alarm: boolean;
+  /** The word just finished, now safe to show. Null while the other team can still steal it. */
+  playedCardId: string | null;
 }
 
 export interface Refill {

@@ -26,7 +26,7 @@ export const stampOf = (match: Match): Stamp => ({ revision: match.revision, att
 
 function withAttempt(
   match: Match,
-  attempt: { owner: Team; active: Team; kind: AttemptKind; cardId: string | null; pair?: Pair },
+  attempt: { owner: Team; active: Team; kind: AttemptKind; cardId: string | null; pair?: Pair | null },
 ): Match {
   const isExtra = attempt.kind === 'steal' || attempt.kind === 'bonus';
   const durationMs = match.settings.roundSeconds * (isExtra ? 500 : 1000);
@@ -159,6 +159,8 @@ function whileLive(match: Match, event: MatchAction): Match {
 function settle(match: Match, type: Outcome['type'], remainingMs: number, alarm = false): Match {
   const attempt = { ...match.attempt, remainingMs };
   const { active, kind } = attempt;
+  // A foul on a normal turn costs a bonus word instead. Sudden death has none to give, so the same word is stolen.
+  const canSteal = type !== 'correct' && (kind === 'sudden' || (kind === 'normal' && type !== 'foul'));
   const before: MatchCore = {
     stage: remainingMs > 0 ? 'PAUSED' : 'REVIEW_ZERO',
     scores: match.scores,
@@ -174,24 +176,29 @@ function settle(match: Match, type: Outcome['type'], remainingMs: number, alarm 
     attempt,
     clock: null,
     scores: type === 'correct' ? { ...match.scores, [active]: match.scores[active] + 1 } : match.scores,
-    outcome: { id: `${match.dealId}:${match.revision + 1}`, type, team: active, kind, alarm },
+    outcome: {
+      id: `${match.dealId}:${match.revision + 1}`,
+      type,
+      team: active,
+      kind,
+      alarm,
+      playedCardId: canSteal ? null : attempt.cardId,
+    },
     undo: { core: before, added: [] },
   };
 
-  if (kind === 'sudden') return afterSuddenDeath(settled);
-  if (type === 'correct') {
-    return settled.scores[active] >= settled.settings.winningScore
-      ? finish(settled, { winner: active, reason: 'target' })
-      : nextNormalTurn(settled);
+  if (canSteal) {
+    return withAttempt(settled, {
+      owner: attempt.owner,
+      active: otherTeam(attempt.owner),
+      kind: 'steal',
+      cardId: attempt.cardId,
+      pair: attempt.pair,
+    });
   }
-  if (kind !== 'normal') return nextNormalTurn(settled);
-  if (type === 'foul') return startBonus(settled);
-  return withAttempt(settled, {
-    owner: attempt.owner,
-    active: otherTeam(attempt.owner),
-    kind: 'steal',
-    cardId: attempt.cardId,
-  });
+  if (attempt.pair) return afterSuddenDeath(settled);
+  if (kind === 'normal' && type === 'foul') return startBonus(settled);
+  return afterNormalTurn(settled);
 }
 
 /** Takes the penalty word from the offending pot, or from the spares if that pot is empty. */
@@ -207,13 +214,23 @@ function startBonus(match: Match): Match {
   return { ...next, stage: 'REFILL', refill: { reason: 'bonus', missing: 1 } };
 }
 
-function nextNormalTurn(match: Match): Match {
+/**
+ * Runs once a normal turn and its steal or bonus are over. Red always starts, so
+ * after Red's turn Blue is owed one before the target can decide the match. A team
+ * whose pot is empty, having lost words to fouls, has no turn left to wait for.
+ */
+function afterNormalTurn(match: Match): Match {
   const { owner } = match.attempt;
+  const roundOver = owner === 'blue' || match.queues.blue.length === 0;
+  const ahead = leaderOf(match);
+  if (roundOver && ahead && match.scores[ahead] >= match.settings.winningScore) {
+    return finish(match, { winner: ahead, reason: 'target' });
+  }
+
   const next = [otherTeam(owner), owner].find((team) => match.queues[team].length > 0);
   if (next) return withAttempt(match, { owner: next, active: next, kind: 'normal', cardId: null });
 
-  const leader = leaderOf(match);
-  return leader ? finish(match, { winner: leader, reason: 'pots' }) : startPair(match, 1, 'red');
+  return ahead ? finish(match, { winner: ahead, reason: 'pots' }) : startPair(match, 1, 'red');
 }
 
 function leaderOf({ scores }: Match): Team | null {
@@ -236,6 +253,7 @@ function startPair(match: Match, number: number, first: Team): Match {
   return { ...next, stage: 'REFILL', refill: { reason: 'sudden', missing: 2 - match.reserve.length } };
 }
 
+/** Runs once a tie-break word and any steal of it are over. */
 function afterSuddenDeath(match: Match): Match {
   const pair = match.attempt.pair!;
   const second = otherTeam(pair.first);
