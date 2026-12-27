@@ -19,6 +19,10 @@ npm run dev
 
 Keeping the screen awake needs HTTPS, so it won't work on a phone over plain Wi-Fi. The app shows a warning and plays on.
 
+## Publish it
+
+Every push to `main` is tested, built and published to https://yeff-fdn.github.io/Word-Game/ by `.github/workflows/pages.yml`. In the repository's **Settings > Pages**, **Source** must be **GitHub Actions**. The "Deploy from a branch" option publishes the unbuilt source, which browsers can't run.
+
 ## Where things are
 
 | Path | Contents |
