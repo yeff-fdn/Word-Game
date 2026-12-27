@@ -76,7 +76,12 @@ describe('dealing', () => {
 
 describe('settings', () => {
   test('the defaults are valid', () => {
-    expect(checkSettings(DEFAULT_SETTINGS).settings).toEqual({ roundSeconds: 30, wordsPerTeam: 10, winningScore: 10 });
+    expect(checkSettings(DEFAULT_SETTINGS).settings).toEqual({
+      roundSeconds: 30,
+      wordsPerTeam: 10,
+      winningScore: 10,
+      names: { red: 'Team 1', blue: 'Team 2' },
+    });
   });
 
   test('limits are enforced and bad values are explained', () => {
@@ -89,6 +94,13 @@ describe('settings', () => {
     expect(errors({ winningScore: '' })).toEqual(['winningScore']);
     expect(errors({ winningScore: '20' })).toEqual([]);
     expect(errors({ winningScore: '21' })).toEqual(['winningScore']);
+  });
+
+  test('team names are tidied, and blanks fall back to Team 1 and Team 2', () => {
+    const names = (redName: string, blueName: string) => checkSettings({ ...DEFAULT_SETTINGS, redName, blueName }).names;
+    expect(names('  The   Owls ', '   ')).toEqual({ red: 'The Owls', blue: 'Team 2' });
+    expect(names('', 'A name far too long to fit')).toEqual({ red: 'Team 1', blue: 'A name far too l' });
+    expect(checkSettings({ ...DEFAULT_SETTINGS, redName: 'Owls', blueName: ' OWLS' }).settings).toBeNull();
   });
 
   test('shrinking the pots flags a target that is now out of reach', () => {

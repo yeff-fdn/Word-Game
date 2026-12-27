@@ -15,7 +15,7 @@ export class Game {
   now = 1_000;
 
   constructor(settings: Partial<Settings> = {}, spares = 0) {
-    const full = { roundSeconds: 30, wordsPerTeam: 10, winningScore: 10, ...settings };
+    const full = { roundSeconds: 30, wordsPerTeam: 10, winningScore: 10, names: { red: 'Team 1', blue: 'Team 2' }, ...settings };
     this.match = createMatch(fixedDeal(full.wordsPerTeam, spares), full);
   }
 

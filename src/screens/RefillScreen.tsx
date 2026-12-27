@@ -3,7 +3,7 @@ import type { Match } from '../game/types';
 import { checkWords, type Entry } from '../game/words';
 import { PlayedWord } from './PlayedWord';
 import { Scoreboard } from './Scoreboard';
-import { attemptLabel, describeOutcome, plural, TEAM } from './text';
+import { activeName, attemptLabel, describeOutcome, plural } from './text';
 import { WordListEditor } from './WordListEditor';
 
 interface Props {
@@ -33,12 +33,12 @@ export function RefillScreen({ match, list, covered, notice, onChange, onShow, o
     <main className="screen">
       <Scoreboard match={match} />
       <h1 tabIndex={-1}>Add words</h1>
-      <p className="subtitle blue">
-        {reason === 'sudden' ? attemptLabel(match) : `${TEAM[match.attempt.active]} / ${attemptLabel(match)}`}
+      <p className="subtitle">
+        {reason === 'sudden' ? attemptLabel(match) : `${activeName(match)} / ${attemptLabel(match)}`}
       </p>
-      <p className="reason">
+      <p className="reason panel">
         <strong>
-          {describeOutcome(match.outcome)} {missing === 1 ? 'One more word needed.' : 'Two more words needed.'}
+          {describeOutcome(match)} {missing === 1 ? 'One more word needed.' : 'Two more words needed.'}
         </strong>
         <PlayedWord match={match} />
         {spares > 0 && <span>{spares === 1 ? 'One spare is available.' : `${spares} spares are available.`}</span>}
@@ -59,7 +59,7 @@ export function RefillScreen({ match, list, covered, notice, onChange, onShow, o
       </p>
       <button
         type="button"
-        className="button navy"
+        className="button main"
         disabled={covered}
         onClick={() => (issues.length === 0 && short <= 0 ? onAdd(entries) : setChecked(true))}
       >

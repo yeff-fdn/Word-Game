@@ -1,33 +1,37 @@
+import type { CSSProperties } from 'react';
 import type { Match, Team } from '../game/types';
-import { plural, TEAM } from './text';
+import { plural } from './text';
 
-export function Scoreboard({ match }: { match: Match }) {
-  const side = (team: Team, number: number) => {
+export function Scoreboard({ match, playing }: { match: Match; playing?: Team }) {
+  const { names, winningScore } = match.settings;
+  const side = (team: Team) => {
     const left = match.queues[team].length;
+    const points = match.scores[team];
     return (
-      <div className={`score ${team}`}>
+      <div className={`score ${team} ${playing === team ? 'playing' : ''}`}>
         <span className="visually-hidden">
-          {TEAM[team]}: {plural(match.scores[team], 'point')}, {plural(left, 'word')} left
+          {names[team]}: {plural(points, 'point')}, {plural(left, 'word')} left
         </span>
         <span className="score-team" aria-hidden="true">
-          {number} {TEAM[team]}
+          {names[team]}
         </span>
-        <span className="score-points" aria-hidden="true">
-          {match.scores[team]}
+        <span key={points} className="score-points" aria-hidden="true">
+          {points}
         </span>
         <span className="score-left" aria-hidden="true">
           {left} left
         </span>
+        <span className="score-bar" aria-hidden="true" style={{ '--done': Math.min(1, points / winningScore) } as CSSProperties} />
       </div>
     );
   };
   return (
     <>
       <div className="scoreboard">
-        {side('red', 1)}
-        {side('blue', 2)}
+        {side('red')}
+        {side('blue')}
       </div>
-      <p className="target">First to {match.settings.winningScore}, equal rounds</p>
+      <p className="target">First to {winningScore}, equal rounds</p>
     </>
   );
 }

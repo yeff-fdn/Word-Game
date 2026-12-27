@@ -22,7 +22,7 @@ export function WordListEditor({ label, list, covered, issues, minRows, onChange
       <div className="list-cover">
         <p className="card-title">List hidden</p>
         <p>Check that no player can see the screen.</p>
-        <button type="button" className="button outline" onClick={onShow}>
+        <button type="button" className="button small" onClick={onShow}>
           Show list
         </button>
       </div>
@@ -35,7 +35,7 @@ export function WordListEditor({ label, list, covered, issues, minRows, onChange
 
   return (
     <>
-      <label className="field-label" htmlFor="word-list">
+      <label className="editor-label" htmlFor="word-list">
         {label}
       </label>
       <div className="editor" style={{ '--rows': rows } as CSSProperties}>

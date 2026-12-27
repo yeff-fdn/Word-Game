@@ -8,6 +8,7 @@ export interface Settings {
   roundSeconds: number;
   wordsPerTeam: number;
   winningScore: number;
+  names: Record<Team, string>;
 }
 
 export interface Card {

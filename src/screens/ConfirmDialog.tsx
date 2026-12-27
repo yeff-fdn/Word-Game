@@ -29,10 +29,10 @@ export function ConfirmDialog({ title, detail, confirm, cancel, onConfirm, onCan
     >
       <h2 id="dialog-title">{title}</h2>
       <p id="dialog-detail">{detail}</p>
-      <button type="button" className="button navy" onClick={onConfirm}>
+      <button type="button" className="button main" onClick={onConfirm}>
         {confirm}
       </button>
-      <button type="button" className="button outline" autoFocus onClick={onCancel}>
+      <button type="button" className="button small" autoFocus onClick={onCancel}>
         {cancel}
       </button>
     </dialog>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { checkWords } from '../game/words';
+import { Progress } from './Progress';
 import { plural } from './text';
 import { WordListEditor } from './WordListEditor';
 
@@ -40,9 +41,12 @@ export function ListScreen({ list, covered, wordsPerTeam, onChange, onShow, onDo
         onShow={onShow}
       />
 
-      <p className="counts">
-        {entries.length} valid <span aria-hidden="true">/</span> {plural(spares, 'spare')}
-      </p>
+      <div>
+        <p className="counts">
+          {entries.length} valid <span aria-hidden="true">/</span> {plural(spares, 'spare')}
+        </p>
+        <Progress done={entries.length / needed} />
+      </div>
       <p className="note">
         Repeats are checked for you. Related words aren’t, so avoid pairs like Defying and Defiant. Spares cover fouls and
         tie-breaks.
@@ -53,7 +57,7 @@ export function ListScreen({ list, covered, wordsPerTeam, onChange, onShow, onDo
       </p>
       <button
         type="button"
-        className="button navy"
+        className="button main"
         disabled={covered}
         onClick={() => (issues.length === 0 && missing === 0 ? onDone() : setChecked(true))}
       >

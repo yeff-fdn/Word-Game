@@ -1,4 +1,5 @@
 import type { AppState } from '../game/app';
+import { DEFAULT_NAMES, DEFAULT_SETTINGS } from '../game/settings';
 import { recoverMatch } from '../game/match';
 import type { Attempt, Match, MatchCore } from '../game/types';
 
@@ -18,8 +19,9 @@ export function loadGame(wall = Date.now()): Loaded {
 
   try {
     const saved = JSON.parse(raw) as { schema: number; state: AppState };
-    if (saved.schema !== SCHEMA || !isAppState(saved.state)) return { status: 'invalid' };
-    const { state } = saved;
+    if (saved.schema !== SCHEMA) return { status: 'invalid' };
+    const state = addNames(saved.state);
+    if (!isAppState(state)) return { status: 'invalid' };
     return {
       status: 'ok',
       state: { ...state, listCovered: state.list !== '', match: state.match && recoverMatch(state.match, wall) },
@@ -47,6 +49,16 @@ export function clearGame(): void {
   }
 }
 
+/** Games saved before teams could be named carry on as Team 1 and Team 2. */
+function addNames(state: AppState): AppState {
+  const { match } = state;
+  return {
+    ...state,
+    settings: { ...DEFAULT_SETTINGS, ...state.settings },
+    match: match && { ...match, settings: { ...match.settings, names: match.settings.names ?? DEFAULT_NAMES } },
+  };
+}
+
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isCount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const isTeam = (value: unknown) => value === 'red' || value === 'blue';
@@ -57,6 +69,8 @@ function isAppState(state: AppState): boolean {
     isText(settings.roundSeconds) &&
     isText(settings.wordsPerTeam) &&
     isText(settings.winningScore) &&
+    isText(settings.redName) &&
+    isText(settings.blueName) &&
     (setupView === 'settings' || setupView === 'list') &&
     isText(list) &&
     (match === null || isMatch(match))
@@ -72,6 +86,8 @@ function isMatch(match: Match): boolean {
     isCount(settings.roundSeconds) &&
     isCount(settings.wordsPerTeam) &&
     isCount(settings.winningScore) &&
+    isText(settings.names.red) &&
+    isText(settings.names.blue) &&
     Object.values(cards).every((card) => isText(card.id) && isText(card.text) && card.families.every(isText)) &&
     isCore(match, cards) &&
     (match.stage === 'LIVE' ? clock !== null && isCount(clock.wallExpiry) : clock === null) &&

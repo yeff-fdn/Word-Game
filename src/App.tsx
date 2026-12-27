@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { playAlarm, prepareAlarm } from './device/alarm';
 import { clearGame, loadGame, saveGame } from './device/storage';
@@ -7,6 +7,7 @@ import { appReducer, initialState, type AppState } from './game/app';
 import { dealWords, makeCards } from './game/deal';
 import { createMatch, stampOf, type MatchAction } from './game/match';
 import { checkSettings } from './game/settings';
+import { stakesOf } from './game/stakes';
 import { ConfirmDialog } from './screens/ConfirmDialog';
 import { GameOverScreen } from './screens/GameOverScreen';
 import { ListScreen } from './screens/ListScreen';
@@ -27,7 +28,7 @@ export function App() {
         <p className="note">It was saved in a form this version doesn’t recognise. Clearing it starts a new game.</p>
         <button
           type="button"
-          className="button navy"
+          className="button main"
           onClick={() => {
             clearGame();
             setLoaded({ status: 'empty' });
@@ -46,6 +47,7 @@ function Game({ initial }: { initial: AppState }) {
   const [dialog, setDialog] = useState<'undo' | 'end' | null>(null);
   const [saved, setSaved] = useState(true);
   const { match, settings, list, listCovered } = state;
+  const stakes = useMemo(() => match && stakesOf(match), [match]);
   const screenAwakeRefused = useWakeLock(match !== null && match.stage !== 'FINISHED');
 
   // Runs before the next paint, and before the page can be suspended or reloaded.
@@ -86,11 +88,10 @@ function Game({ initial }: { initial: AppState }) {
     if (outcome.alarm) playAlarm();
   }, [match]);
 
-  const theme =
-    match && match.stage !== 'REFILL' && match.stage !== 'FINISHED' ? match.attempt.active : 'light';
+  const theme = !match || match.stage === 'REFILL' ? 'night' : (match.result?.winner ?? match.attempt.active);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    const colour = { red: '#B4223B', blue: '#1F50AF', light: '#F5F8FD' }[theme];
+    const colour = { red: '#B4223B', blue: '#1F50AF', night: '#0E1F3D' }[theme];
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour);
   }, [theme]);
 
@@ -193,15 +194,15 @@ function Game({ initial }: { initial: AppState }) {
         />
       );
     }
-    return <PlayScreen match={match} notice={notice} onAct={act} onAskUndo={askUndo} onAskEnd={askEnd} />;
+    return <PlayScreen match={match} stakes={stakes} notice={notice} onAct={act} onAskUndo={askUndo} onAskEnd={askEnd} />;
   };
 
   return (
     <div ref={root} onClickCapture={guardTap}>
       {renderScreen()}
-      {!match && !saved && <div className="screen notice-only">{notice}</div>}
+      {!match && !saved && <div className="screen">{notice}</div>}
       <p className="visually-hidden" role="status">
-        {announcement(match)}
+        {announcement(match, stakes)}
       </p>
       {dialog === 'undo' && (
         <ConfirmDialog
